@@ -1,0 +1,38 @@
+appId: com.db-runbook.desktop
+productName: DB-Runbook
+copyright: Copyright (c) 2026 DB-Runbook
+
+directories:
+  output: release/desktop
+  buildResources: build
+
+files:
+  - electron/**/*
+  - server/**/*
+  - web/dist/**/*
+  - package.json
+  - README.md
+  - "!**/*.map"
+
+asar: false
+npmRebuild: false
+
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: zip
+      arch:
+        - x64
+  artifactName: db-runbook-${version}-desktop-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: DB-Runbook
+  deleteAppDataOnUninstall: false

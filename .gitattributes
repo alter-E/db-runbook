@@ -1,0 +1,26 @@
+# 统一换行符：仓库内一律 LF，检出到 Windows 时再由 core.autocrlf 决定工作区形式。
+# 避免不同机器上反复出现 "LF will be replaced by CRLF" 以及无意义的整文件 diff。
+* text=auto eol=lf
+
+# Windows 批处理必须保持 CRLF：cmd.exe 解析 LF 换行的 .bat 会出现
+# 只识别首行、后续命令被当成路径的诡异错误（本项目实际踩过）。
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# VBScript 必须保持纯 ASCII + CRLF：Windows Script Host 按系统 ANSI 码页
+# 读取 .vbs，非 ASCII 内容会变成"未终止的字符串常量"错误。
+*.vbs text eol=crlf
+
+# 二进制文件不要做换行转换
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.woff binary
+*.woff2 binary
+*.db   binary
+
+# 构建产物与锁文件在 diff 中折叠
+web/dist/** linguist-generated=true
+package-lock.json linguist-generated=true

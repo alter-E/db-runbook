@@ -19,6 +19,7 @@ npm-debug.log*
 
 # editor / os
 .idea/
+.openidea/
 .vscode/
 .DS_Store
 Thumbs.db

@@ -46,11 +46,12 @@ export function createShutdown({ server, logger: loggerRef }) {
     shuttingDown = true;
     loggerRef.info(`开始优雅停止（来源：${reason}）…`);
 
-    // 停止接收新连接；已有连接在 5 秒后强制断开，避免悬挂的长轮询阻塞退出
+    // 停止接收新连接；桌面模式由 WebView2 持有 keep-alive，快速释放即可退出。
+    const closeTimeoutMs = process.env.RUNBOOK_DESKTOP === '1' ? 1000 : 5000;
     const forceTimer = setTimeout(() => {
       loggerRef.warn('仍有连接未释放，强制断开');
       server.closeAllConnections?.();
-    }, 5000);
+    }, closeTimeoutMs);
     forceTimer.unref?.();
 
     await new Promise((resolve) => server.close(() => resolve()));

@@ -128,7 +128,7 @@ const webIndex = path.join(projectRoot, 'web', 'dist', 'index.html');
 const needInstall = options.forceInstall || !fs.existsSync(expressEntry);
 if (needInstall) {
   warn(options.forceInstall ? '按要求强制重新安装依赖' : '依赖未安装，开始安装（首次约需 1-2 分钟）');
-  // 启动服务只依赖生产包；前端产物已随发布包提供，避免 Lite 用户下载 Electron/Vite 等开发依赖。
+  // 启动服务只依赖生产包；前端产物已随发布包提供，避免 Lite 用户下载 Tauri/Vite 等开发依赖。
   const result = spawnSync('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], {
     cwd: projectRoot,
     stdio: 'inherit',

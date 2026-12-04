@@ -1,8 +1,7 @@
 {
   "name": "db-runbook",
-  "version": "0.6.2",
+  "version": "0.7.2",
   "private": true,
-  "main": "electron/main.cjs",
   "author": "DB-Runbook",
   "description": "数据库升级脚本管理平台：多类型数据库连接管理、升级脚本上传、升级任务编排与执行（本地运行）",
   "type": "module",
@@ -21,9 +20,8 @@
     "dev:api": "node --disable-warning=ExperimentalWarning --watch server/index.js",
     "dev:web": "vite",
     "build": "node scripts/build-web.mjs",
-    "desktop": "npm run build && electron .",
-    "desktop:smoke": "npm run build && node scripts/desktop-smoke.mjs",
-    "package:desktop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-desktop.ps1",
+    "desktop": "npm run build && node scripts/tauri-prepare.mjs && tauri dev",
+    "package:desktop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-tauri.ps1",
     "check:sfc": "node scripts/check-sfc.mjs",
     "package:full": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Mode Full",
     "package:lite": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Mode Lite",
@@ -45,9 +43,8 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
     "@vitejs/plugin-vue": "^6.0.9",
-    "electron": "^45.5.0",
-    "electron-builder": "^26.18.0",
     "npm-run-all2": "^9.0.3",
     "vite": "^8.3.0",
     "vue": "^3.5.43"

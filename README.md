@@ -60,22 +60,22 @@ npm run restart             # 重启
 npm run seed                # 需要服务已在运行
 ```
 
-### 方式三：Electron 桌面应用
+### 方式三：Tauri 桌面应用
 
-Electron 模式启动后看到的是独立桌面窗口，不再出现浏览器地址栏。应用内部仍会启动一个仅监听 `127.0.0.1` 的本地服务，但端口自动分配并由桌面进程管理。
+Tauri 模式使用系统 WebView2 渲染界面，并内置 Node sidecar 运行现有后端。启动后看到的是独立桌面窗口，不再出现浏览器地址栏；本地服务仍只监听 `127.0.0.1`，端口自动分配并由桌面进程管理。
 
 ```bash
 npm install
 npm run desktop        # 构建前端并启动桌面应用
-npm run desktop:smoke  # 无界面冒烟测试：后端子进程、页面加载、优雅退出
 npm run package:desktop
 ```
 
 桌面应用的数据目录规则：
 
-- 安装版和便携版默认都使用 Electron 用户数据目录下的 `data`（Windows 通常为 `%APPDATA%\db-runbook\data`），因此升级、替换 EXE 或移动便携包后数据不会跟着丢失。
+- 安装版和便携版默认都使用用户目录下的 `data`（Windows 为 `%APPDATA%\db-runbook\data`），因此升级、替换 EXE 或移动便携包后数据不会跟着丢失。
 - 显式设置 `RUNBOOK_DATA_DIR` 时始终以该目录为准；开发模式也会读取项目 `.env`。
 - 桌面进程会检查 `runbook.pid`，避免和另一个使用同一数据目录的实例同时写元数据库。
+- 如果从旧版升级后仍提示 PID 被占用，请在任务管理器结束残留的 `db-runbook-tauri.exe` 和对应 `node.exe` 一次，再启动新版本。
 
 关闭窗口时会先请求后端优雅停止；若仍有任务执行，会弹窗确认后再停止任务并退出。
 
@@ -415,8 +415,7 @@ npm run data:migrate     # 搬迁数据目录（配 --to <目录> 使用）
 npm run data:fix-paths   # 就地修正库里的旧路径（配 --from <旧目录> 使用）
 npm run dev         # 开发模式（后端 + Vite HMR）
 npm run build       # 仅构建前端
-npm run desktop     # 以 Electron 桌面应用启动
-npm run desktop:smoke # Electron 桌面壳冒烟测试
+npm run desktop     # 以 Tauri 桌面应用启动
 npm run package:desktop # 构建 Windows 桌面安装包和便携版
 npm run check:sfc   # 校验所有 Vue 单文件组件的模板语法
 npm run verify      # 全部验收脚本
@@ -425,13 +424,13 @@ npm test            # 单元测试
 
 ## 打包发布
 
-服务端打包脚本支持两种模式，Electron 桌面应用使用独立打包命令：
+服务端打包脚本支持两种模式，Tauri 桌面应用使用独立打包命令：
 
 | 模式 | 压缩包 | 内容 | 目标机器要求 |
 |---|---|---|---|
 | **Full** | `db-runbook-<版本>-win-x64.zip` | Node.js、生产依赖、构建产物、启动脚本 | 解压即用，无需安装 Node.js |
 | **Lite** | `db-runbook-<版本>-lite.zip` | 源码、锁文件、构建产物、启动脚本 | Node.js >=22.5 和 npm，首次启动自动 `npm install --omit=dev` |
-| **Desktop** | `db-runbook-<版本>-desktop-x64.exe` / `...-desktop-x64.zip` | Electron 运行时、后端、前端、应用图标 | Windows x64，安装版直接安装；便携版解压一次后启动 |
+| **Desktop** | `db-runbook-<版本>-desktop-x64.exe` / `...-desktop-x64.zip` | Tauri 主程序、Node sidecar、后端、前端、应用图标 | Windows x64 + WebView2，安装包约 28MB，解压后约 128MB |
 
 ```powershell
 npm run package:full
@@ -446,7 +445,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 
 两种模式都会先重新构建前端，并输出 ZIP 与 SHA256 校验文件到 `release/`。
 Lite 包不包含 `node_modules` 和 `runtime/node.exe`，首次双击 `start.bat` 时会自动安装生产依赖；
 也可以在解压目录先执行 `npm install --omit=dev`，再启动服务。
-桌面应用输出到 `release/desktop/`，同时生成 NSIS 安装程序和便携 ZIP。便携 ZIP 解压一次后直接双击 `DB-Runbook.exe`，不再使用每次启动都要自解压的单文件 EXE。
+桌面应用输出到 `release/desktop/`，同时生成 NSIS 安装程序和便携 ZIP。便携 ZIP 解压一次后直接双击 `DB-Runbook.exe`。便携版要求系统已安装 WebView2（Windows 10/11 通常已自带）。
 当前默认未配置代码签名证书，Windows 首次运行安装包或便携版时可能显示“未知发布者”，这属于系统 SmartScreen 提示。
 
 ## 验收脚本
@@ -466,7 +465,6 @@ npm run verify
 | `verify-backup-rollback.mjs` | 备份/回滚关联、缺失脚本错误、备份/升级/回滚任务真实执行与数据库结果校验 |
 | `verify-query.mjs` | **只读 SQL 查询**：SELECT/CTE、写入拒绝、失败日志、连接删除后日志留存 |
 | `verify-ui.mjs` | **真实浏览器交互**：五个视图、连接分组折叠、脚本编辑器、任务向导分组批选、hash 深链接与控制台健康度 |
-| `desktop-smoke.mjs` | **Electron 桌面壳**：内部后端随机端口启动、页面加载、隐藏窗口冒烟与优雅退出 |
 | `verify-e2e.mjs` | **产品级端到端**：按使用者操作顺序走完整流程，并直连数据库核对真实变更 |
 | `verify-stop.mjs` | 优雅停止、令牌隔离、PID 文件保护（使用独立数据目录与端口） |
 
